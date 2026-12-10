@@ -230,13 +230,13 @@ function onDragEnd() {
   }
 }
 
-cardEl.addEventListener('touchstart', e => onDragStart(e.touches.item(0).clientX), { passive: true });
-cardEl.addEventListener('touchmove', e => onDragMove(e.touches.item(0).clientX), { passive: true });
-cardEl.addEventListener('touchend', onDragEnd);
-
-cardEl.addEventListener('mousedown', e => onDragStart(e.clientX));
-window.addEventListener('mousemove', e => onDragMove(e.clientX));
-window.addEventListener('mouseup', onDragEnd);
+cardEl.addEventListener('pointerdown', e => {
+  cardEl.setPointerCapture(e.pointerId);
+  onDragStart(e.clientX);
+});
+cardEl.addEventListener('pointermove', e => onDragMove(e.clientX));
+cardEl.addEventListener('pointerup', onDragEnd);
+cardEl.addEventListener('pointercancel', onDragEnd);
 
 window.addEventListener('keydown', e => {
   if (!currentCard) return;
