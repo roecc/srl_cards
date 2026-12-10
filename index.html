@@ -1,11 +1,57 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Default</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Verbos Flashcards</title>
+  <style>
+    :root { --bg: #121212; --card: #1e1e1e; --border: #333333; --text: #ffffff; --muted: #888888; --accent: #3b82f6; --wrong: #ef4444; --right: #22c55e; }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+    .filters { padding: 12px; display: flex; gap: 8px; overflow-x: auto; background: #181818; border-bottom: 1px solid #2a2a2a; flex-shrink: 0; scrollbar-width: none; }
+    .filters::-webkit-scrollbar { display: none; }
+    .pill { padding: 6px 12px; border-radius: 20px; border: 1px solid #444; background: transparent; color: #aaa; font-size: 13px; white-space: nowrap; cursor: pointer; transition: all 0.15s ease; }
+    .pill.active { background: var(--accent); color: white; border-color: var(--accent); font-weight: 600; }
+    .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; position: relative; }
+    .card { width: 100%; max-width: 360px; height: 350px; background: var(--card); border-radius: 24px; border: 2px solid var(--border); padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); transition: transform 0.2s ease, border-color 0.15s ease; touch-action: none; cursor: pointer; }
+    .tense-tag { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; }
+    .verb { font-size: 36px; font-weight: 700; margin: 0; }
+    .pronoun { font-size: 22px; color: var(--accent); margin-top: 20px; font-weight: 600; }
+    .prompt-hint { font-size: 13px; color: #666; margin-top: 28px; }
+    .answer-box { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); width: 100%; }
+    .answer { font-size: 32px; font-weight: 700; color: var(--right); }
+    .en { font-size: 15px; color: #bbb; margin-top: 8px; font-style: italic; }
+    .hidden { display: none !important; }
+    .stats { text-align: center; font-size: 12px; color: #666; padding-bottom: 8px; }
+    .controls { display: flex; justify-content: center; padding: 12px 20px 24px; gap: 20px; flex-shrink: 0; transition: opacity 0.2s ease; }
+    .controls.locked { opacity: 0.25; pointer-events: none; }
+    .btn { flex: 1; max-width: 160px; padding: 16px; border-radius: 16px; border: none; font-size: 16px; font-weight: 700; color: white; cursor: pointer; }
+    .btn:active { transform: scale(0.97); }
+    .btn-wrong { background: var(--wrong); }
+    .btn-right { background: var(--right); }
+  </style>
 </head>
 <body>
-	hello, world!!
+  <div class="filters" id="filterBar"></div>
+  <div class="stage">
+    <div class="card" id="card">
+      <div class="tense-tag" id="cardTense">Loading...</div>
+      <h1 class="verb" id="cardVerb"></h1>
+      <div class="pronoun" id="cardPronoun"></div>
+      <div class="prompt-hint" id="tapHint">Tap card to reveal</div>
+      <div class="answer-box hidden" id="answerBox">
+        <div class="answer" id="cardAnswer"></div>
+        <div class="en" id="cardEn"></div>
+      </div>
+    </div>
+  </div>
+  <div class="stats" id="statsBar"></div>
+  <div class="controls locked" id="controlsBar">
+    <button class="btn btn-wrong" id="btnWrong">✕ Wrong</button>
+    <button class="btn btn-right" id="btnRight">✓ Right</button>
+  </div>
+  <script src="./app.js"></script>
 </body>
 </html>
