@@ -14,6 +14,7 @@
     .filters::-webkit-scrollbar { display: none; }
     .pill { padding: 6px 12px; border-radius: 20px; border: 1px solid #444; background: transparent; color: #aaa; font-size: 13px; white-space: nowrap; cursor: pointer; transition: all 0.15s ease; }
     .pill.active { background: var(--accent); color: white; border-color: var(--accent); font-weight: 600; }
+    .mood-bar .pill.active { background: #8b5cf6; border-color: #8b5cf6; }
     .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; position: relative; }
     .card { width: 100%; max-width: 360px; height: 350px; background: var(--card); border-radius: 24px; border: 2px solid var(--border); padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); transition: transform 0.2s ease, border-color 0.15s ease; touch-action: none; cursor: pointer; }
     .tense-tag { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; }
@@ -34,6 +35,7 @@
   </style>
 </head>
 <body>
+  <div class="filters mood-bar" id="moodBar"></div>
   <div class="filters" id="filterBar"></div>
   <div class="stage">
     <div class="card" id="card">

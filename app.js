@@ -1,4 +1,6 @@
 let allCards = [];
+let activeMoods = new Set();
+let allMoods = [];
 let activeTenses = new Set();
 let allTenses = [];
 let struggle = {};
@@ -9,6 +11,7 @@ let isFlipped = false;
 try { struggle = JSON.parse(localStorage.getItem('verbStruggle') || '{}'); } catch (err) { struggle = {}; }
 
 const cardEl = document.getElementById('card');
+const moodBar = document.getElementById('moodBar');
 const filterBar = document.getElementById('filterBar');
 const cardTense = document.getElementById('cardTense');
 const cardVerb = document.getElementById('cardVerb');
@@ -24,20 +27,64 @@ async function init() {
   try {
     const res = await fetch('./cards.json');
     if (!res.ok) throw new Error('Failed to load cards.json');
-    allCards = await res.json();
+    const raw = await res.json();
+    allCards = [];
+    raw.verbs.forEach(v => {
+      const verb = v.at(0);
+      const en = v.at(1);
+      const c = v.at(2);
+      const conj = v.at(3);
+      conj.forEach(item => {
+        const mIdx = item.at(0);
+        const tIdx = item.at(1);
+        const pIdx = item.at(2);
+        const answer = item.at(3);
+        allCards.push({
+          id: `${verb}_${mIdx}_${tIdx}_${pIdx}`,
+          verb: verb,
+          en: en,
+          mood: raw.moods.at(mIdx),
+          tense: raw.tenses.at(tIdx),
+          pronoun: raw.pronouns.at(pIdx),
+          answer: answer,
+          c: c
+        });
+      });
+    });
   } catch (e) {
     allCards = [
-      { id: "ser_ind_pres_yo", verb: "ser", en: "to be", tense: "Presente (Indicativo)", pronoun: "yo", answer: "soy", c: 1.0 },
-      { id: "tener_ind_pres_yo", verb: "tener", en: "to have", tense: "Presente (Indicativo)", pronoun: "yo", answer: "tengo", c: 0.96 }
+      { id: "ser_0_0_0", verb: "ser", en: "to be", mood: "Indicativo", tense: "Presente", pronoun: "yo", answer: "soy", c: 1.0 },
+      { id: "ser_1_0_0", verb: "ser", en: "to be", mood: "Subjuntivo", tense: "Presente", pronoun: "yo", answer: "sea", c: 1.0 }
     ];
   }
-  allTenses = [...new Set(allCards.map(c => c.tense))];
+
+  allMoods = [...new Set(allCards.map(c => c.mood).filter(Boolean))];
+  allTenses = [...new Set(allCards.map(c => c.tense).filter(Boolean))];
+
+  if (allMoods.includes('Indicativo')) activeMoods.add('Indicativo');
+  else if (allMoods.length) activeMoods.add(allMoods.at(0));
+
   allTenses.slice(0, 2).forEach(t => activeTenses.add(t));
+
   renderFilters();
   nextCard();
 }
 
 function renderFilters() {
+  moodBar.innerHTML = '';
+  allMoods.forEach(mood => {
+    const btn = document.createElement('button');
+    btn.className = `pill ${activeMoods.has(mood) ? 'active' : ''}`;
+    btn.textContent = mood;
+    btn.onclick = () => {
+      if (activeMoods.has(mood)) activeMoods.delete(mood);
+      else activeMoods.add(mood);
+      renderFilters();
+      nextCard();
+    };
+    moodBar.appendChild(btn);
+  });
+
   filterBar.innerHTML = '';
   const allSelected = allTenses.length > 0 && activeTenses.size === allTenses.length;
   const allBtn = document.createElement('button');
@@ -74,10 +121,10 @@ function setFlipped(state) {
 }
 
 function nextCard() {
-  const pool = allCards.filter(c => activeTenses.has(c.tense));
+  const pool = allCards.filter(c => activeMoods.has(c.mood) && activeTenses.has(c.tense));
   if (pool.length === 0) {
-    cardTense.textContent = 'No tenses selected';
-    cardVerb.textContent = 'Select a tense above';
+    cardTense.textContent = 'No matching cards';
+    cardVerb.textContent = 'Select a mood & tense';
     cardPronoun.textContent = '';
     cardEn.textContent = '';
     tapHint.classList.add('hidden');
@@ -88,7 +135,6 @@ function nextCard() {
     return;
   }
 
-  // Exclude last 4 cards if the active pool is large enough
   const candidates = pool.length > 5 ? pool.filter(c => !recentIds.includes(c.id)) : pool;
 
   let totalWeight = 0;
@@ -97,7 +143,7 @@ function nextCard() {
     const s = struggle[card.id] ?? 1.0;
     const weight = c * s;
     totalWeight += weight;
-    return { card, cumulative: totalWeight, weight };
+    return { card, cumulative: totalWeight };
   });
 
   const rand = Math.random() * totalWeight;
@@ -107,7 +153,7 @@ function nextCard() {
   recentIds.push(currentCard.id);
   if (recentIds.length > 4) recentIds.shift();
 
-  cardTense.textContent = currentCard.tense;
+  cardTense.textContent = `${currentCard.tense} (${currentCard.mood})`;
   cardVerb.textContent = currentCard.verb;
   cardPronoun.textContent = currentCard.pronoun;
   cardAnswer.textContent = currentCard.answer;
@@ -131,10 +177,8 @@ function grade(isCorrect) {
   const currentS = struggle[currentCard.id] ?? 1.0;
 
   if (isCorrect) {
-    // Mastered cards drop down to 0.2x so new common verbs take priority
     struggle[currentCard.id] = Math.max(0.2, Number((currentS * 0.6).toFixed(2)));
   } else {
-    // Missed cards jump sharply up to a cap of 15x
     struggle[currentCard.id] = Math.min(15.0, Number((currentS + 2.5).toFixed(2)));
   }
 

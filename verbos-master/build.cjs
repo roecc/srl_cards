@@ -4,9 +4,7 @@ const path = require('path');
 
 const verbsDir = path.join(__dirname, 'verbs');
 const files = fs.readdirSync(verbsDir).filter(f => f.endsWith('.json'));
-const cards = [];
 
-// Try to load frequency order from root index/verbs json if present
 let rankMap = {};
 for (const indexName of ['verbs.json', 'index.json', 'frequency.json']) {
   const indexPath = path.join(__dirname, indexName);
@@ -17,7 +15,6 @@ for (const indexName of ['verbs.json', 'index.json', 'frequency.json']) {
       const name = typeof entry === 'string' ? entry : (entry.infinitivo || entry.verb || entry.name);
       if (name) rankMap[name.toLowerCase()] = idx;
     });
-    console.log(`Loaded frequency ranks for ${Object.keys(rankMap).length} verbs from ${indexName}`);
     break;
   }
 }
@@ -46,42 +43,57 @@ function findEnglish(data) {
   return '';
 }
 
-files.forEach((file, fileIdx) => {
+const moodsList = [];
+const tensesList = [];
+const pronounsList = [];
+const verbsList = [];
+
+const getIdx = (arr, val) => {
+  let i = arr.indexOf(val);
+  if (i === -1) { i = arr.length; arr.push(val); }
+  return i;
+};
+
+let totalCards = 0;
+
+files.forEach(file => {
   const data = JSON.parse(fs.readFileSync(path.join(verbsDir, file), 'utf8'));
   const infinitive = data.infinitivo || file.replace('.json', '');
   const english = findEnglish(data);
-
-  // Determine rank (from index file, internal property, or fallback to 250)
   const rank = rankMap[infinitive.toLowerCase()] ?? data.rank ?? data.importance ?? 250;
   const commonality = Number((1 / (1 + rank * 0.01)).toFixed(3));
+
+  const conj = []; // [mIdx, tIdx, pIdx, answer]
 
   VALID_MOODS.forEach(mood => {
     const tenses = data[mood];
     if (!tenses || typeof tenses !== 'object') return;
+    const capMood = mood.charAt(0).toUpperCase() + mood.slice(1);
+    const mIdx = getIdx(moodsList, capMood);
 
     Object.entries(tenses).forEach(([tense, forms]) => {
       if (!forms || typeof forms !== 'object') return;
-
       const capTense = tense.charAt(0).toUpperCase() + tense.slice(1);
-      const capMood = mood.charAt(0).toUpperCase() + mood.slice(1);
-      const tenseLabel = `${capTense} (${capMood})`;
+      const tIdx = getIdx(tensesList, capTense);
 
       Object.entries(forms).forEach(([pronounKey, conjugation]) => {
         if (!conjugation || pronounKey === 'vosotros') return;
+        const pLabel = PRONOUN_MAP[pronounKey] || pronounKey;
+        const pIdx = getIdx(pronounsList, pLabel);
 
-        cards.push({
-          id: `${infinitive}_${mood}_${tense}_${pronounKey}`,
-          verb: infinitive,
-          en: english,
-          tense: tenseLabel,
-          pronoun: PRONOUN_MAP[pronounKey] || pronounKey,
-          answer: conjugation,
-          c: commonality
-        });
+        conj.push([mIdx, tIdx, pIdx, conjugation]);
+        totalCards++;
       });
     });
   });
+
+  if (conj.length > 0) {
+    // Store each verb ONCE: [infinitive, english, commonality, conjugations]
+    verbsList.push([infinitive, english, commonality, conj]);
+  }
 });
 
-fs.writeFileSync('cards.json', JSON.stringify(cards, null, 2));
-console.log(`Generated ${cards.length} flashcards in cards.json`);
+const packed = { moods: moodsList, tenses: tensesList, pronouns: pronounsList, verbs: verbsList };
+fs.writeFileSync('cards.json', JSON.stringify(packed));
+const sizeMB = (fs.statSync('cards.json').size / (1024 * 1024)).toFixed(2);
+console.log(`Generated ${totalCards} cards across ${verbsList.length} verbs in cards.json (${sizeMB} MB)`);
