@@ -167,9 +167,11 @@ function nextCard() {
   }
 
   setFlipped(false);
-  const sVal = (struggle[currentCard.id] ?? 1.0).toFixed(1);
-  const cVal = (currentCard.c ?? 0.5).toFixed(2);
-  statsBar.textContent = `Commonality: ${cVal} • Struggle: ${sVal}x • Pool: ${pool.length}`;
+  const cVal = currentCard.c ?? 0.5;
+  const sVal = struggle[currentCard.id] ?? 1.0;
+  const weightVal = (cVal * sVal).toFixed(3);
+  statsBar.textContent = `Commonality: ${cVal.toFixed(2)} • Struggle: ${sVal.toFixed(2)}x • Weight: ${weightVal} • Pool: ${pool.length}`;
+
 }
 
 function grade(isCorrect) {
@@ -177,9 +179,12 @@ function grade(isCorrect) {
   const currentS = struggle[currentCard.id] ?? 1.0;
 
   if (isCorrect) {
-    struggle[currentCard.id] = Math.max(0.2, Number((currentS * 0.6).toFixed(2)));
+    // Drops down to 0.01 so mastered common words yield to rarer words
+    struggle[currentCard.id] = Math.max(0.01, Number((currentS * 0.45).toFixed(3)));
   } else {
-    struggle[currentCard.id] = Math.min(15.0, Number((currentS + 2.5).toFixed(2)));
+    // Multiplicative boost ensures missed rare words still resurface quickly
+    const nextS = currentS < 1.0 ? 2.5 : currentS * 2.5;
+    struggle[currentCard.id] = Math.min(25.0, Number(nextS.toFixed(2)));
   }
 
   try { localStorage.setItem('verbStruggle', JSON.stringify(struggle)); } catch (err) {}
