@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#121212" />
+  <link rel="manifest" href="./manifest.json" />
   <title>Verbos Flashcards</title>
   <style>
     :root { --bg: #121212; --card: #1e1e1e; --border: #333333; --text: #ffffff; --muted: #888888; --accent: #3b82f6; --wrong: #ef4444; --right: #22c55e; }
@@ -55,5 +57,12 @@
     <button class="btn btn-right" id="btnRight">✓ Right</button>
   </div>
   <script src="./app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>

@@ -61,7 +61,8 @@ files.forEach(file => {
   const infinitive = data.infinitivo || file.replace('.json', '');
   const english = findEnglish(data);
   const rank = rankMap[infinitive.toLowerCase()] ?? data.rank ?? data.importance ?? 250;
-  const commonality = Number((1 / (1 + rank * 0.01)).toFixed(3));
+  // Slightly steeper decay pairs with the 0.01 struggle floor
+  const commonality = Number((1 / (1 + rank * 0.03)).toFixed(4));
 
   const conj = []; // [mIdx, tIdx, pIdx, answer]
 
@@ -88,7 +89,6 @@ files.forEach(file => {
   });
 
   if (conj.length > 0) {
-    // Store each verb ONCE: [infinitive, english, commonality, conjugations]
     verbsList.push([infinitive, english, commonality, conj]);
   }
 });
